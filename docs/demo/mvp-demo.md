@@ -1,6 +1,6 @@
 # Demo MVP: preparación y recorrido desde la página (`DEMO-01`)
 
-Actualizado: 2026-10-13. La semilla deja el inicio del proceso, y las acciones de
+Actualizado: 2026-11-25. La semilla deja el inicio del proceso, y las acciones de
 clasificación, planificación, asignación y preparación se ejecutan desde la UI.
 
 La guía web está disponible en `http://localhost:5173/demo`. Muestra las etapas
@@ -17,6 +17,47 @@ Todos los comandos de aplicación se ejecutan en Docker Compose:
 docker compose up -d --build postgres rabbitmq backend worker frontend
 docker compose exec backend npx prisma migrate deploy --config prisma7.config.ts
 docker compose exec backend npm run build
+```
+
+### Configuración obligatoria: mapeo de geocodificación
+
+Sin `PACKAGE_GEOCODING_MAPPING_JSON` el backend no tiene destino de geocodificación
+para ningún municipio. Las guías se registran, pero su diagnóstico queda en
+`DATASET_NOT_READY`, aparecen como no aptas en **Planificación** y no se pueden
+seleccionar (ver `docs/geospatial/pkg-geo-01-operation.md`). El dataset puede estar
+`READY` y los anclajes viales existir: lo que falta es esta variable.
+
+Agrégala a `backend/.env.docker` (archivo local, ignorado por git), en una sola línea
+y con el JSON sin comillas externas. La clave es el código municipal de las
+direcciones demo (`08001`, Barranquilla) y `datasetId` es el `datasetId` que imprime
+`npm run demo:seed`:
+
+```text
+PACKAGE_GEOCODING_MAPPING_JSON={"08001":{"datasetId":"<datasetId impreso por demo:seed>","profile":"MOTOR_VEHICLE","maxAcceptanceRadiusMeters":100}}
+```
+
+`maxAcceptanceRadiusMeters: 100` es el valor que usa la prueba e2e `pkg-geo-01`; no es
+un valor de producción y debe revisarse para una operación real. No marques datasets
+como `READY` ni apruebes candidatos manualmente para saltarte el diagnóstico.
+
+El backend lee la variable al crear el contenedor, así que recréalo (un `restart` no
+relee `env_file`):
+
+```bash
+docker compose up -d --no-deps --force-recreate backend
+docker compose exec backend printenv PACKAGE_GEOCODING_MAPPING_JSON
+```
+
+Para comprobarlo, el detalle de una guía (`GET /api/v1/packages/:id`) debe mostrar
+`geocoding.status = MATCHED` y `eligibility = ELIGIBLE`. Las guías ya registradas no
+necesitan volver a sembrarse: la aptitud se evalúa en vivo al consultarlas.
+
+Si el backend no compila con `Cannot find module 'amqplib'` (u otra dependencia nueva),
+el volumen anónimo de `node_modules` es anterior a esa dependencia. Recrea los servicios
+con volúmenes nuevos; esto no toca `postgres_data` ni `rabbitmq_data`:
+
+```bash
+docker compose up -d --force-recreate --renew-anon-volumes backend worker frontend
 ```
 
 Para reiniciar únicamente el tenant `demo-barranquilla`, detener el worker durante
