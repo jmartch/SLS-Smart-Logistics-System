@@ -26,6 +26,7 @@
     "demo:seed": "node dist/prisma/seed-demo",
     "demo:reset": "node dist/prisma/seed-demo --reset-all",
     "demo:seed:geography": "node dist/prisma/seed-demo --geography-only",
+    "demo:seed:route": "node dist/prisma/seed-demo-route",
     "demo:import:osm": "node dist/prisma/import-osm-demo",
     "demo:prepare:osm": "node dist/prisma/prepare-osm-demo",
     "test:e2e": "cross-env NODE_OPTIONS=--experimental-vm-modules jest --config ./test/jest-e2e.json",

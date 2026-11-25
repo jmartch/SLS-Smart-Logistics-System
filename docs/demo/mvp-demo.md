@@ -117,6 +117,42 @@ actuales. La salida de la semilla informa los IDs; las guías, usuarios, catálo
 y datos geográficos permiten reconocer el mismo escenario en cada ejecución.
 No se fuerzan estados ni se inventa una ejecución previa del algoritmo.
 
+## Ruta de demostración lista para planificar (`demo:seed:route`)
+
+El recorrido de abajo consume las tres guías `OSM-DEMO-*`: tras planificarlas,
+prepararlas e iniciar la ruta ya no quedan paquetes para volver a mostrar la
+creación de una ruta. Para repetir esa parte sin reiniciar todo, `demo:seed:route`
+agrega tres guías nuevas, ya clasificadas y aptas para rutas:
+
+| Guía | Dirección (dataset OSM demo) | Peso |
+| --- | --- | --- |
+| `DEMO-RUTA-1` | `CALLE 70 # 50-36` | 1.5 kg |
+| `DEMO-RUTA-2` | `CALLE 72 # 56-86` | 2 kg |
+| `DEMO-RUTA-3` | `CALLE 74 # 61-16` | 3 kg |
+
+Las tres forman un recorrido de unos 900 m hacia el noreste, fácil de leer en el
+mapa, y caen en un mismo clúster con el radio de agrupación por defecto (2500 m),
+así que producen **una** ruta de tres paradas.
+
+```bash
+docker compose exec backend npm run build
+docker compose exec backend npm run demo:seed:route
+```
+
+El seed pasa por la API HTTP (registro, geocodificación y clasificación usan los
+mismos casos de uso que la interfaz), por lo que el backend debe estar en
+ejecución y `PACKAGE_GEOCODING_MAPPING_JSON` configurada (ver Preparación). No
+escribe en la base de datos directamente. Es idempotente: si las guías ya existen
+no las duplica, y si alguna no resulta apta para rutas falla con un mensaje claro.
+
+Para mostrar la ruta: en **Planificación** elige una fecha futura, ventana, zona
+`NORTH`, el depósito y el dataset OSM demo, selecciona `DEMO-RUTA-1/2/3` y pulsa
+**Planificar y asignar rutas**. Hace falta una pareja vehículo-mensajero libre:
+una ruta `IN_PROGRESS` ocupa su vehículo y su mensajero en cualquier fecha, hasta
+cerrarla. Si usaste la única pareja, registra otra desde **Vehículos** y
+**Mensajeros** (por ejemplo `mensajero.candidato@demo-baq.co`, que el seed deja
+activo y sin perfil de mensajero).
+
 ## Recorrido para el ensayo
 
 1. Abrir `http://localhost:5173/login` e iniciar sesión con el administrador demo.
