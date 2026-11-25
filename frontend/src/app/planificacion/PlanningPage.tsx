@@ -52,8 +52,16 @@ function generateRequestId(): string {
   })
 }
 
+// Planificar es trabajo hacia adelante: la fecha por defecto es mañana, no una
+// fecha fija que con el tiempo queda en el pasado.
+function defaultOperationDate(): string {
+  const tomorrow = new Date()
+  tomorrow.setDate(tomorrow.getDate() + 1)
+  return tomorrow.toISOString().slice(0, 10)
+}
+
 export function PlanningPage() {
-  const [date, setDate] = useState("2026-10-12")
+  const [date, setDate] = useState(defaultOperationDate)
   const [shift, setShift] = useState<"morning" | "afternoon">("morning")
   const [mode, setMode] = useState<"new-routes" | "editable-route">(
     "new-routes",
@@ -129,10 +137,15 @@ export function PlanningPage() {
         if (seq !== requestSeqRef.current) return
         setWorkspace(snap)
 
+        // Sin zona elegida se prefiere la primera que tenga paquetes candidatos;
+        // con muchas zonas, "la primera" puede estar vacía y parecer que no hay trabajo.
+        const zoneWithCandidates = snap.zones.find((z) =>
+          snap.candidatePackages.some((p) => p.zoneId === z.id),
+        )
         const defaultZone =
           zoneFilter && snap.zones.some((z) => z.id === zoneFilter)
             ? zoneFilter
-            : (snap.zones[0]?.id ?? "")
+            : (zoneWithCandidates?.id ?? snap.zones[0]?.id ?? "")
         setSelectedZoneId(defaultZone)
 
         setSelectedDepotId((prev) =>
